@@ -19,7 +19,6 @@ export function ChangePasswordForm({ onSubmit, loading = false }) {
   const [showNew, setShowNew] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [errors, setErrors] = useState({})
-  const [submitted, setSubmitted] = useState(false)
 
   const validate = () => {
     const newErrors = {}
@@ -48,7 +47,6 @@ export function ChangePasswordForm({ onSubmit, loading = false }) {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setSubmitted(true)
     if (validate()) {
       onSubmit(formData)
     }
@@ -157,7 +155,6 @@ export function ChangePasswordForm({ onSubmit, loading = false }) {
           onClick={() => {
             setFormData({ current_password: '', new_password: '', confirm_password: '' })
             setErrors({})
-            setSubmitted(false)
           }}
           className="btn-secondary"
           disabled={loading}

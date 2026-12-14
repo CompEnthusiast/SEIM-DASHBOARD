@@ -4,13 +4,10 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    color-scheme: dark;
+    accent-color: #dc2626;
+    --background: 240 8% 3%;
+    --foreground: 220 14% 96%;
   }
 
   * {
@@ -18,70 +15,100 @@
   }
 
   body {
-    @apply bg-dark-950 text-dark-50 antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    @apply bg-dark-950 text-dark-50 font-sans antialiased selection:bg-primary-600/40 selection:text-white;
+    background-image:
+      radial-gradient(circle at 82% 8%, rgba(220, 38, 38, 0.18), transparent 36%),
+      radial-gradient(circle at 14% 90%, rgba(153, 27, 27, 0.12), transparent 40%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: 'Chakra Petch', 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: #dc2626;
   }
 }
 
 @layer components {
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.22em] text-primary-400;
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-sm font-mono text-xs uppercase tracking-wider font-semibold transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 dark:focus:ring-offset-dark-950;
+    @apply btn bg-primary-600 text-white hover:bg-primary-500 border border-primary-500/70 shadow-[0_0_20px_rgba(220,38,38,0.28)];
   }
 
   .btn-secondary {
-    @apply btn bg-dark-700 text-dark-100 hover:bg-dark-600 focus:ring-dark-500 dark:focus:ring-offset-dark-950 border border-dark-600;
+    @apply btn bg-dark-800 text-dark-100 hover:bg-dark-700 hover:border-primary-500/50 border border-dark-600;
   }
 
   .btn-danger {
-    @apply btn bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 dark:focus:ring-offset-dark-950;
+    @apply btn bg-red-700 text-white hover:bg-red-600 border border-red-500/60;
   }
 
   .btn-ghost {
-    @apply btn bg-transparent hover:bg-dark-800 text-dark-300 hover:text-dark-100 focus:ring-dark-500 dark:focus:ring-offset-dark-950;
+    @apply btn bg-transparent hover:bg-dark-800 text-dark-300 hover:text-white;
   }
 
   .input {
-    @apply w-full px-4 py-2.5 rounded-lg bg-dark-800 border border-dark-600 text-dark-100 placeholder-dark-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200;
+    @apply w-full px-3.5 py-2.5 rounded-sm bg-dark-950/95 border border-dark-700 text-dark-100 placeholder-dark-500 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200;
   }
 
   .input-error {
-    @apply border-red-500 focus:ring-red-500;
+    @apply border-primary-500 focus:ring-primary-500;
   }
 
   .label {
-    @apply block text-sm font-medium text-dark-300 mb-1.5;
+    @apply block font-mono text-[11px] uppercase tracking-wider font-medium text-dark-300 mb-1.5;
   }
 
   .card {
-    @apply bg-dark-900 border border-dark-700 rounded-xl shadow-lg;
+    @apply relative bg-dark-900/95 border border-dark-700 rounded-sm shadow-xl;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 100%);
+  }
+
+  .cyber-card {
+    @apply card;
+  }
+
+  .cyber-hero {
+    background:
+      radial-gradient(ellipse at 78% 45%, rgba(239, 68, 68, 0.34) 0%, rgba(153, 27, 27, 0.16) 38%, rgba(6, 6, 7, 0.96) 76%),
+      linear-gradient(180deg, #0c0d10 0%, #060607 100%);
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center px-2 py-0.5 rounded-sm font-mono text-[10px] uppercase tracking-wider font-medium;
   }
 
   .badge-primary {
-    @apply badge bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-300;
+    @apply badge bg-primary-900/45 text-primary-300 border border-primary-500/40;
   }
 
   .badge-success {
-    @apply badge bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300;
+    @apply badge bg-emerald-950/70 text-emerald-300 border border-emerald-500/35;
   }
 
   .badge-warning {
-    @apply badge bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300;
+    @apply badge bg-amber-950/70 text-amber-300 border border-amber-500/35;
   }
 
   .badge-danger {
-    @apply badge bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
+    @apply badge bg-red-950/70 text-red-300 border border-red-500/45;
   }
 
   .badge-gray {
-    @apply badge bg-dark-700 text-dark-300;
+    @apply badge bg-dark-800 text-dark-300 border border-dark-600;
   }
 }
 
@@ -102,10 +129,10 @@
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background-color: theme('colors.dark.600');
-    border-radius: 3px;
+    border-radius: 2px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background-color: theme('colors.dark.500');
+    background-color: theme('colors.primary.600');
   }
 }

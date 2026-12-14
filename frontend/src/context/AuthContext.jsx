@@ -22,7 +22,10 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const isAuthEndpoint = originalRequest?.url?.includes('/auth/login') ||
+                          originalRequest?.url?.includes('/auth/register') ||
+                          originalRequest?.url?.includes('/auth/refresh')
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true
       try {
         const refreshToken = localStorage.getItem('refresh_token')
@@ -95,6 +98,28 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const register = async ({ full_name, organisation_name, email, password, confirm_password }) => {
+    setError(null)
+    try {
+      const response = await api.post('/auth/register', {
+        full_name,
+        organisation_name,
+        email,
+        password,
+        confirm_password
+      })
+      const { user: userData, access_token, refresh_token } = response.data
+      localStorage.setItem('access_token', access_token)
+      localStorage.setItem('refresh_token', refresh_token)
+      setUser(userData)
+      return { success: true, user: userData }
+    } catch (err) {
+      const message = err.response?.data?.error || 'Registration failed. Please try again.'
+      setError(message)
+      return { success: false, error: message }
+    }
+  }
+
   const logout = async () => {
     try {
       await api.post('/auth/logout')
@@ -127,6 +152,7 @@ export function AuthProvider({ children }) {
     loading,
     error,
     login,
+    register,
     logout,
     updateUser,
     fetchUser,

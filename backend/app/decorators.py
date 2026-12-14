@@ -1,7 +1,31 @@
+from collections import defaultdict
 from functools import wraps
-from flask import jsonify, request
+import time
+from flask import jsonify, request, current_app
 from flask_jwt_extended import verify_jwt_in_request, get_current_user
 from app.models import RoleName
+
+_RATE_BUCKETS = defaultdict(list)
+
+
+def rate_limit(max_requests=30, window_seconds=60):
+    """Lightweight sliding-window rate limiter (disabled in TESTING mode)."""
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            if current_app.config.get('TESTING'):
+                return fn(*args, **kwargs)
+            key = f"{request.remote_addr or 'local'}:{request.endpoint}"
+            now = time.time()
+            bucket = [ts for ts in _RATE_BUCKETS[key] if now - ts < window_seconds]
+            if len(bucket) >= max_requests:
+                _RATE_BUCKETS[key] = bucket
+                return jsonify({'error': 'Too many requests. Please try again shortly.'}), 429
+            bucket.append(now)
+            _RATE_BUCKETS[key] = bucket
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator
 
 
 def jwt_required(fn):
@@ -86,7 +110,7 @@ def require_same_organisation(fn):
     def wrapper(*args, **kwargs):
         verify_jwt_in_request()
         user = get_current_user()
-        target_org_id = kwargs.get('organisation_id') or request.json.get('organisation_id') or request.args.get('organisation_id')
+        target_org_id = kwargs.get('organisation_id') or request.args.get('organisation_id')
 
         if target_org_id and int(target_org_id) != user.organisation_id:
             if not is_super_admin():
@@ -100,7 +124,7 @@ def require_user_access(fn):
     def wrapper(*args, **kwargs):
         verify_jwt_in_request()
         user = get_current_user()
-        target_user_id = kwargs.get('user_id') or request.json.get('user_id') or request.args.get('user_id')
+        target_user_id = kwargs.get('user_id') or request.args.get('user_id')
 
         if target_user_id and int(target_user_id) != user.id:
             if not is_org_admin():
@@ -153,3 +177,5 @@ def log_audit(action, resource_type=None, resource_id=None, details=None):
     )
     db.session.add(log)
     db.session.commit()
+    from app.mongo_sync import sync_audit_log
+    sync_audit_log(log, user_email=user.email)

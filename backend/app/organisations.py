@@ -6,6 +6,7 @@ from app.decorators import (
     require_super_admin, require_org_admin, require_same_organisation,
     log_audit, tenant_isolation, get_current_organisation_id
 )
+from app.mongo_sync import sync_organisation, sync_user, delete_organisation_doc
 from sqlalchemy import func
 
 
@@ -13,7 +14,7 @@ bp = Blueprint('organisations', __name__, url_prefix='/api/organisations')
 
 
 @bp.route('/current', methods=['GET'])
-@jwt_required
+@jwt_required()
 def get_current_organisation():
     user = get_current_user()
     if not user or not user.organisation:
@@ -29,7 +30,7 @@ def get_current_organisation():
 
 
 @bp.route('', methods=['GET'])
-@jwt_required
+@jwt_required()
 @require_super_admin
 def list_organisations():
     page = request.args.get('page', 1, type=int)
@@ -40,7 +41,11 @@ def list_organisations():
     query = Organisation.query
 
     if status:
-        query = query.filter(Organisation.status == AccountStatus(status))
+        try:
+            status_enum = AccountStatus(status)
+        except ValueError:
+            return jsonify({'error': 'Invalid status filter'}), 400
+        query = query.filter(Organisation.status == status_enum)
 
     if search:
         query = query.filter(Organisation.name.ilike(f'%{search}%'))
@@ -49,8 +54,14 @@ def list_organisations():
 
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
 
+    orgs_payload = []
+    for org in pagination.items:
+        org_dict = org.to_dict()
+        org_dict['stats'] = get_organisation_stats(org.id)
+        orgs_payload.append(org_dict)
+
     return jsonify({
-        'organisations': [org.to_dict() for org in pagination.items],
+        'organisations': orgs_payload,
         'pagination': {
             'page': page,
             'per_page': per_page,
@@ -61,7 +72,7 @@ def list_organisations():
 
 
 @bp.route('', methods=['POST'])
-@jwt_required
+@jwt_required()
 @require_super_admin
 def create_organisation():
     data = request.get_json()
@@ -110,11 +121,13 @@ def create_organisation():
         db.session.add(user_role)
 
     db.session.commit()
+    sync_organisation(org)
+    sync_user(admin_user)
 
     log_audit('organisation_created', 'organisation', org.id, {
         'name': name,
         'admin_email': admin_email
-    }, user=admin_user)
+    })
 
     return jsonify({
         'organisation': org.to_dict(),
@@ -124,7 +137,7 @@ def create_organisation():
 
 
 @bp.route('/<int:org_id>', methods=['PATCH'])
-@jwt_required
+@jwt_required()
 @require_super_admin
 def update_organisation(org_id):
     org = Organisation.query.get_or_404(org_id)
@@ -154,13 +167,14 @@ def update_organisation(org_id):
     if updated_fields:
         org.updated_at = db.func.now()
         db.session.commit()
+        sync_organisation(org)
         log_audit('organisation_updated', 'organisation', org.id, {'fields': updated_fields})
 
     return jsonify({'organisation': org.to_dict(), 'message': 'Organisation updated successfully'}), 200
 
 
 @bp.route('/<int:org_id>/status', methods=['PATCH'])
-@jwt_required
+@jwt_required()
 @require_super_admin
 def update_organisation_status(org_id):
     org = Organisation.query.get_or_404(org_id)
@@ -178,6 +192,7 @@ def update_organisation_status(org_id):
     org.status = new_status
     org.updated_at = db.func.now()
     db.session.commit()
+    sync_organisation(org)
 
     log_audit('organisation_status_changed', 'organisation', org.id, {
         'old_status': old_status.value,
@@ -187,8 +202,29 @@ def update_organisation_status(org_id):
     return jsonify({'organisation': org.to_dict(), 'message': 'Organisation status updated'}), 200
 
 
+@bp.route('/<int:org_id>', methods=['DELETE'])
+@jwt_required()
+@require_super_admin
+def delete_organisation(org_id):
+    current_user = get_current_user()
+    org = Organisation.query.get_or_404(org_id)
+
+    if current_user.organisation_id == org.id:
+        return jsonify({'error': 'Cannot delete your own organisation'}), 403
+
+    from app.models import AuditLog
+    AuditLog.query.filter_by(organisation_id=org.id).update({'organisation_id': None})
+    org_name = org.name
+    db.session.delete(org)
+    db.session.commit()
+    delete_organisation_doc(org_id)
+
+    log_audit('organisation_deleted', 'organisation', org_id, {'name': org_name})
+    return jsonify({'message': 'Organisation deleted successfully'}), 200
+
+
 @bp.route('/<int:org_id>/users', methods=['GET'])
-@jwt_required
+@jwt_required()
 def get_organisation_users(org_id):
     user = get_current_user()
 
@@ -206,10 +242,18 @@ def get_organisation_users(org_id):
     query = User.query.filter_by(organisation_id=org_id)
 
     if role:
-        query = query.join(UserRole).join(Role).filter(Role.name == RoleName(role))
+        try:
+            role_enum = RoleName(role)
+        except ValueError:
+            return jsonify({'error': 'Invalid role filter'}), 400
+        query = query.join(UserRole).join(Role).filter(Role.name == role_enum)
 
     if status:
-        query = query.filter(User.status == AccountStatus(status))
+        try:
+            status_enum = AccountStatus(status)
+        except ValueError:
+            return jsonify({'error': 'Invalid status filter'}), 400
+        query = query.filter(User.status == status_enum)
 
     if search:
         query = query.filter(
@@ -241,12 +285,12 @@ def get_organisation_stats(org_id):
 
     role_counts = db.session.query(
         Role.name, func.count(UserRole.id)
-    ).join(UserRole).join(User).filter(
+    ).join(UserRole, UserRole.role_id == Role.id).join(User, User.id == UserRole.user_id).filter(
         User.organisation_id == org_id
     ).group_by(Role.name).all()
 
     return {
         'total_users': user_count,
         'active_users': active_users,
-        'role_distribution': {r.name.value: c for r, c in role_counts}
+        'role_distribution': {r.value: c for r, c in role_counts}
     }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { User, Phone, Camera, X, Loader2 } from 'lucide-react'
+import { User, Phone, Camera, Loader2 } from 'lucide-react'
 import { ProfileAvatar } from './ProfileAvatar'
 
 export function EditProfileForm({ user, onUpdate, onAvatarUpload, onAvatarRemove, loading = false }) {

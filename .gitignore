@@ -1,50 +1,54 @@
 # Dependencies
 node_modules/
 venv/
+.venv/
 .env
+backend/.env
+frontend/.env
 .env.local
 .env.*.local
 
-# Build outputs
+# Build outputs & caches
 dist/
 build/
 *.egg-info/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
 
-# IDE
+# IDE & OS
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Database
+# Databases & migrations
+backend/instance/
 *.sqlite
 *.db
 migrations/versions/*.py
 *.dump
 *.sql
 
-# Logs
+# Logs & uploads
 *.log
 logs/
-
-# Uploads
 uploads/
 backend/uploads/
 
-# Test
+# Test & coverage
 coverage/
 .nyc_output/
 
-# Misc
+# Secrets & certificates
 *.pem
 *.key
 *.crt
+
+# Local training reports (keep locally, exclude from GitHub)
+docs/AI_SIEM_Training_Report.*
+docs/format_report.py

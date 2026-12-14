@@ -6,6 +6,7 @@ from app.decorators import (
     require_org_admin, require_user_access, log_audit,
     get_current_organisation_id, is_super_admin
 )
+from app.mongo_sync import sync_user, delete_user_doc
 import secrets
 import string
 
@@ -27,7 +28,7 @@ def get_permitted_roles(current_user):
 
 
 @bp.route('', methods=['GET'])
-@jwt_required
+@jwt_required()
 @require_org_admin
 def list_users():
     user = get_current_user()
@@ -42,10 +43,18 @@ def list_users():
     query = User.query.filter_by(organisation_id=org_id)
 
     if role:
-        query = query.join(UserRole).join(Role).filter(Role.name == RoleName(role))
+        try:
+            role_enum = RoleName(role)
+        except ValueError:
+            return jsonify({'error': 'Invalid role filter'}), 400
+        query = query.join(UserRole).join(Role).filter(Role.name == role_enum)
 
     if status:
-        query = query.filter(User.status == AccountStatus(status))
+        try:
+            status_enum = AccountStatus(status)
+        except ValueError:
+            return jsonify({'error': 'Invalid status filter'}), 400
+        query = query.filter(User.status == status_enum)
 
     if search:
         query = query.filter(
@@ -71,7 +80,7 @@ def list_users():
 
 
 @bp.route('', methods=['POST'])
-@jwt_required
+@jwt_required()
 @require_org_admin
 def create_user():
     user = get_current_user()
@@ -121,6 +130,7 @@ def create_user():
         db.session.add(user_role)
 
     db.session.commit()
+    sync_user(new_user)
 
     log_audit('user_created', 'user', new_user.id, {
         'email': email,
@@ -141,7 +151,7 @@ def create_user():
 
 
 @bp.route('/<int:user_id>', methods=['GET'])
-@jwt_required
+@jwt_required()
 @require_user_access
 def get_user(user_id):
     target_user = User.query.get_or_404(user_id)
@@ -149,7 +159,7 @@ def get_user(user_id):
 
 
 @bp.route('/<int:user_id>', methods=['PATCH'])
-@jwt_required
+@jwt_required()
 @require_user_access
 def update_user(user_id):
     current_user = get_current_user()
@@ -215,6 +225,7 @@ def update_user(user_id):
     if updated_fields:
         target_user.updated_at = db.func.now()
         db.session.commit()
+        sync_user(target_user)
 
         log_audit('user_updated', 'user', target_user.id, {'fields': updated_fields})
 
@@ -222,7 +233,7 @@ def update_user(user_id):
 
 
 @bp.route('/<int:user_id>/status', methods=['PATCH'])
-@jwt_required
+@jwt_required()
 @require_user_access
 def update_user_status(user_id):
     current_user = get_current_user()
@@ -244,6 +255,7 @@ def update_user_status(user_id):
     target_user.status = new_status
     target_user.updated_at = db.func.now()
     db.session.commit()
+    sync_user(target_user)
 
     log_audit('user_status_changed', 'user', target_user.id, {
         'old_status': old_status.value,
@@ -254,7 +266,7 @@ def update_user_status(user_id):
 
 
 @bp.route('/<int:user_id>/reset-password', methods=['POST'])
-@jwt_required
+@jwt_required()
 @require_user_access
 def reset_user_password(user_id):
     current_user = get_current_user()
@@ -276,8 +288,33 @@ def reset_user_password(user_id):
     }), 200
 
 
+@bp.route('/<int:user_id>', methods=['DELETE'])
+@jwt_required()
+@require_org_admin
+@require_user_access
+def delete_user(user_id):
+    current_user = get_current_user()
+    target_user = User.query.get_or_404(user_id)
+
+    if current_user.id == target_user.id:
+        return jsonify({'error': 'Cannot delete your own account'}), 403
+
+    if target_user.has_role(RoleName.SUPER_ADMIN) and not is_super_admin():
+        return jsonify({'error': 'Only super admins can delete a super admin'}), 403
+
+    from app.models import AuditLog
+    AuditLog.query.filter_by(user_id=target_user.id).update({'user_id': None})
+    target_email = target_user.email
+    db.session.delete(target_user)
+    db.session.commit()
+    delete_user_doc(user_id)
+
+    log_audit('user_deleted', 'user', user_id, {'email': target_email})
+    return jsonify({'message': 'User deleted successfully'}), 200
+
+
 @bp.route('/roles', methods=['GET'])
-@jwt_required
+@jwt_required()
 def get_available_roles():
     user = get_current_user()
     permitted_roles = get_permitted_roles(user)

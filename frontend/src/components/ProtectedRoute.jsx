@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Loader2 } from 'lucide-react'
 
@@ -22,7 +22,7 @@ export function ProtectedRoute({ children, requiredRoles }) {
     return <Navigate to="/dashboard" replace />
   }
 
-  return children
+  return children ? children : <Outlet />
 }
 
 export function PublicRoute({ children }) {
@@ -40,5 +40,5 @@ export function PublicRoute({ children }) {
     return <Navigate to="/dashboard" replace />
   }
 
-  return children
+  return children ? children : <Outlet />
 }

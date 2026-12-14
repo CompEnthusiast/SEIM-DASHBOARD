@@ -1,28 +1,28 @@
-import { Shield, Users, Search, Eye, Crown } from 'lucide-react'
+import { Users, Search, Eye, Crown } from 'lucide-react'
 
 const roleConfig = {
   super_admin: {
     label: 'Super Admin',
     icon: Crown,
-    className: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+    className: 'bg-primary-900/50 text-primary-300 border border-primary-500/50',
     description: 'Platform-wide administrator'
   },
   org_admin: {
     label: 'Org Admin',
     icon: Users,
-    className: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+    className: 'bg-amber-900/35 text-amber-300 border border-amber-500/40',
     description: 'Organisation administrator'
   },
   security_analyst: {
     label: 'Security Analyst',
     icon: Search,
-    className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+    className: 'bg-emerald-900/35 text-emerald-300 border border-emerald-500/40',
     description: 'Security operations analyst'
   },
   soc_viewer: {
     label: 'SOC Viewer',
     icon: Eye,
-    className: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    className: 'bg-dark-800 text-dark-300 border border-dark-600',
     description: 'Read-only dashboard access'
   }
 }
@@ -32,14 +32,14 @@ export function RoleBadge({ role, size = 'md', showTooltip = false }) {
   const Icon = config.icon
 
   const sizeClasses = {
-    sm: 'px-2 py-0.5 text-xs gap-1',
-    md: 'px-2.5 py-1 text-sm gap-1.5',
-    lg: 'px-3 py-1.5 text-base gap-2'
+    sm: 'px-2 py-0.5 text-[10px] gap-1',
+    md: 'px-2.5 py-1 text-xs gap-1.5',
+    lg: 'px-3 py-1.5 text-sm gap-2'
   }
 
   return (
     <span
-      className={`inline-flex items-center rounded-full font-medium ${config.className} ${sizeClasses[size]}`}
+      className={`inline-flex items-center rounded-sm font-mono uppercase tracking-wider font-medium ${config.className} ${sizeClasses[size]}`}
       title={showTooltip ? config.description : undefined}
     >
       <Icon className="w-3.5 h-3.5" aria-hidden="true" />

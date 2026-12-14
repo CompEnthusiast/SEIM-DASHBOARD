@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react'
-import { Plus, Search, Loader2, Building2, Users, Activity, AlertCircle, CheckCircle } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { Plus, Search, Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import { useAuth, api } from '../context/AuthContext'
-import { OrganisationCard, OrganisationList } from '../components/OrganisationCard'
-import { RoleBadge } from '../components/RoleBadge'
+import { OrganisationList } from '../components/OrganisationCard'
 
 export function OrganisationManagement() {
   const { isSuperAdmin } = useAuth()
@@ -26,7 +25,7 @@ export function OrganisationManagement() {
   })
   const [formErrors, setFormErrors] = useState({})
 
-  const fetchOrganisations = async () => {
+  const fetchOrganisations = useCallback(async () => {
     setLoading(true)
     try {
       const params = new URLSearchParams({
@@ -41,10 +40,8 @@ export function OrganisationManagement() {
 
       const stats = {}
       for (const org of response.data.organisations) {
-        const statsResponse = await api.get(`/organisations/${org.id}/users`)
-        stats[org.id] = {
-          total_users: statsResponse.data.pagination.total,
-          active_users: statsResponse.data.users.filter(u => u.status === 'active').length
+        if (org.stats) {
+          stats[org.id] = org.stats
         }
       }
       setStatsMap(stats)
@@ -53,11 +50,11 @@ export function OrganisationManagement() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [page, search, statusFilter])
 
   useEffect(() => {
     fetchOrganisations()
-  }, [page, search, statusFilter])
+  }, [fetchOrganisations])
 
   const showMessage = (type, text) => {
     setMessage({ type, text })
@@ -67,11 +64,13 @@ export function OrganisationManagement() {
   const validateForm = () => {
     const errors = {}
     if (!formData.name.trim()) errors.name = 'Organisation name is required'
-    if (!formData.admin_email.trim()) errors.admin_email = 'Admin email is required'
-    else if (!/^[^@]+@[^@]+\.[^@]+$/.test(formData.admin_email)) errors.admin_email = 'Invalid email format'
-    if (!formData.admin_name.trim()) errors.admin_name = 'Admin name is required'
-    if (!editingOrg && !formData.admin_password) errors.admin_password = 'Admin password is required'
-    else if (formData.admin_password && formData.admin_password.length < 8) errors.admin_password = 'Password must be at least 8 characters'
+    if (!editingOrg) {
+      if (!formData.admin_email.trim()) errors.admin_email = 'Admin email is required'
+      else if (!/^[^@]+@[^@]+\.[^@]+$/.test(formData.admin_email)) errors.admin_email = 'Invalid email format'
+      if (!formData.admin_name.trim()) errors.admin_name = 'Admin name is required'
+      if (!formData.admin_password) errors.admin_password = 'Admin password is required'
+      else if (formData.admin_password.length < 8) errors.admin_password = 'Password must be at least 8 characters'
+    }
     setFormErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -152,42 +151,40 @@ export function OrganisationManagement() {
 
   if (!isSuperAdmin()) {
     return (
-      <div className="min-h-screen bg-dark-950 flex items-center justify-center">
-        <div className="card p-12 text-center max-w-md">
-          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-dark-100 mb-2">Access Denied</h2>
-          <p className="text-dark-400">Only Super Administrators can manage organisations.</p>
-        </div>
+      <div className="cyber-card p-12 text-center max-w-md mx-auto mt-12">
+        <AlertCircle className="w-14 h-14 text-primary-500 mx-auto mb-4" />
+        <h2 className="font-display text-xl font-bold uppercase text-white mb-2">Access Denied</h2>
+        <p className="font-mono text-xs text-dark-400">Only Super Administrators can manage organisations.</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-dark-950">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-dark-100">Organisation Management</h1>
-            <p className="text-dark-400 mt-1">Manage organisations and their administrators</p>
-          </div>
-          <button onClick={openCreateModal} className="btn-primary">
-            <Plus className="w-4 h-4 mr-2" />
-            Create Organisation
-          </button>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span className="eyebrow block">/ MULTI-TENANT CONTROL</span>
+          <h1 className="font-display text-2xl font-bold uppercase text-white mt-1">Organisation Management</h1>
+          <p className="font-mono text-xs text-dark-400 mt-1">Manage tenant organisations and their administrators</p>
         </div>
+        <button onClick={openCreateModal} className="btn-primary self-start">
+          <Plus className="w-4 h-4 mr-2" />
+          Create Organisation
+        </button>
+      </div>
 
-        {message && (
-          <div className={`mb-6 flex items-center gap-3 p-4 rounded-lg ${
-            message.type === 'success'
-              ? 'bg-green-900/30 border border-green-500/30'
-              : 'bg-red-900/30 border border-red-500/30'
-          }`}>
-            {message.type === 'success' ? <CheckCircle className="w-5 h-5 text-green-400" /> : <AlertCircle className="w-5 h-5 text-red-400" />}
-            <span className={`text-sm ${message.type === 'success' ? 'text-green-300' : 'text-red-300'}`}>{message.text}</span>
-          </div>
-        )}
+      {message && (
+        <div className={`flex items-center gap-3 p-4 rounded-sm border font-mono text-xs ${
+          message.type === 'success'
+            ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+            : 'bg-red-950/60 border-primary-500/40 text-red-200'
+        }`}>
+          {message.type === 'success' ? <CheckCircle className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-primary-400" />}
+          <span>{message.text}</span>
+        </div>
+      )}
 
-        <div className="card p-4 mb-6">
+      <div className="cyber-card p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dark-500" />
@@ -220,7 +217,7 @@ export function OrganisationManagement() {
         />
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-6">
+          <div className="flex items-center justify-center gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
@@ -228,7 +225,7 @@ export function OrganisationManagement() {
             >
               Previous
             </button>
-            <span className="text-dark-400">Page {page} of {totalPages}</span>
+            <span className="font-mono text-xs text-dark-400">Page {page} of {totalPages}</span>
             <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
@@ -238,7 +235,6 @@ export function OrganisationManagement() {
             </button>
           </div>
         )}
-      </div>
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

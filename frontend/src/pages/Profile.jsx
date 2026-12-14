@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { User, Mail, Phone, Calendar, Shield, Building2, Camera, Bell, Key, Loader2, Save, AlertCircle, CheckCircle } from 'lucide-react'
+import { useState } from 'react'
+import { User, Mail, Phone, Calendar, Shield, Building2, Bell, Key, AlertCircle, CheckCircle } from 'lucide-react'
 import { useAuth, api } from '../context/AuthContext'
 import { ProfileAvatar } from '../components/ProfileAvatar'
 import { RoleBadge } from '../components/RoleBadge'
@@ -7,9 +7,8 @@ import { EditProfileForm } from '../components/EditProfileForm'
 import { ChangePasswordForm } from '../components/ChangePasswordForm'
 
 export function Profile() {
-  const { user, updateUser, fetchUser } = useAuth()
+  const { user, updateUser } = useAuth()
   const [activeTab, setActiveTab] = useState('profile')
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState(null)
   const [avatarLoading, setAvatarLoading] = useState(false)
@@ -101,58 +100,56 @@ export function Profile() {
   const statusConfig = getAccountStatus(user.status)
 
   return (
-    <div className="min-h-screen bg-dark-950">
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-dark-100">Profile Settings</h1>
-          <p className="text-dark-400 mt-1">Manage your account settings and preferences</p>
+    <div className="space-y-6 max-w-5xl">
+      <div>
+        <span className="eyebrow block">/ OPERATOR IDENTITY</span>
+        <h1 className="font-display text-2xl font-bold uppercase text-white mt-1">Profile Settings</h1>
+        <p className="font-mono text-xs text-dark-400 mt-1">Manage your account credentials, avatar, and notification preferences</p>
+      </div>
+
+      {message && (
+        <div className={`flex items-center gap-3 p-4 rounded-sm border font-mono text-xs ${
+          message.type === 'success'
+            ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+            : 'bg-red-950/60 border-primary-500/40 text-red-200'
+        }`}>
+          {message.type === 'success' ? (
+            <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-primary-400 flex-shrink-0" />
+          )}
+          <span>{message.text}</span>
+        </div>
+      )}
+
+      <div className="cyber-card overflow-hidden">
+        <div className="border-b border-dark-700">
+          <nav className="flex overflow-x-auto" aria-label="Profile tabs">
+            {tabs.map(tab => {
+              const Icon = tab.icon
+              const isActive = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 px-6 py-4 font-mono text-xs uppercase tracking-wider font-medium transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-primary-400 border-b-2 border-primary-500 bg-primary-600/10'
+                      : 'text-dark-400 hover:text-white'
+                  }`}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`panel-${tab.id}`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              )
+            })}
+          </nav>
         </div>
 
-        {message && (
-          <div className={`mb-6 flex items-center gap-3 p-4 rounded-lg ${
-            message.type === 'success'
-              ? 'bg-green-900/30 border border-green-500/30'
-              : 'bg-red-900/30 border border-red-500/30'
-          }`}>
-            {message.type === 'success' ? (
-              <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
-            )}
-            <span className={`text-sm ${message.type === 'success' ? 'text-green-300' : 'text-red-300'}`}>
-              {message.text}
-            </span>
-          </div>
-        )}
-
-        <div className="card overflow-hidden">
-          <div className="border-b border-dark-700">
-            <nav className="flex overflow-x-auto" aria-label="Profile tabs">
-              {tabs.map(tab => {
-                const Icon = tab.icon
-                const isActive = activeTab === tab.id
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors whitespace-nowrap ${
-                      isActive
-                        ? 'text-primary-400 border-b-2 border-primary-500'
-                        : 'text-dark-400 hover:text-dark-200'
-                    }`}
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-controls={`panel-${tab.id}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {tab.label}
-                  </button>
-                )
-              })}
-            </nav>
-          </div>
-
-          <div className="p-6">
+        <div className="p-6">
             {activeTab === 'profile' && (
               <div id="panel-profile" role="tabpanel">
                 <div className="grid gap-8 lg:grid-cols-3">
@@ -271,26 +268,26 @@ export function Profile() {
                     Security Settings
                   </h3>
                   <div className="card p-6 space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-dark-800 rounded-lg">
+                    <div className="flex items-center justify-between p-4 bg-dark-950 border border-dark-700 rounded-sm">
                       <div>
-                        <p className="font-medium text-dark-100">Two-Factor Authentication</p>
-                        <p className="text-sm text-dark-400">Add an extra layer of security to your account</p>
+                        <p className="font-medium text-white">Two-Factor Authentication</p>
+                        <p className="font-mono text-xs text-dark-400">Add an extra layer of security to your account</p>
                       </div>
                       <button className="btn-secondary" disabled>
                         Enable 2FA
                       </button>
                     </div>
-                    <div className="flex items-center justify-between p-4 bg-dark-800 rounded-lg">
+                    <div className="flex items-center justify-between p-4 bg-dark-950 border border-dark-700 rounded-sm">
                       <div>
-                        <p className="font-medium text-dark-100">Session Management</p>
-                        <p className="text-sm text-dark-400">View and manage active sessions</p>
+                        <p className="font-medium text-white">Session Management</p>
+                        <p className="font-mono text-xs text-dark-400">View and manage active sessions</p>
                       </div>
                       <button className="btn-secondary">View Sessions</button>
                     </div>
-                    <div className="flex items-center justify-between p-4 bg-dark-800 rounded-lg">
+                    <div className="flex items-center justify-between p-4 bg-dark-950 border border-dark-700 rounded-sm">
                       <div>
-                        <p className="font-medium text-dark-100">API Keys</p>
-                        <p className="text-sm text-dark-400">Manage API access tokens</p>
+                        <p className="font-medium text-white">API Keys</p>
+                        <p className="font-mono text-xs text-dark-400">Manage API access tokens</p>
                       </div>
                       <button className="btn-secondary">Manage Keys</button>
                     </div>
@@ -302,8 +299,8 @@ export function Profile() {
             {activeTab === 'notifications' && (
               <div id="panel-notifications" role="tabpanel" className="space-y-6">
                 <section>
-                  <h3 className="text-lg font-semibold text-dark-100 mb-4 flex items-center gap-2">
-                    <Bell className="w-5 h-5" />
+                  <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <Bell className="w-5 h-5 text-primary-400" />
                     Notification Preferences
                   </h3>
                   <div className="card p-6 space-y-4">
@@ -313,14 +310,14 @@ export function Profile() {
                       { id: 'incident_updates', label: 'Incident Updates', desc: 'Notifications for assigned incidents' },
                       { id: 'system_maintenance', label: 'System Maintenance', desc: 'Scheduled maintenance notifications' }
                     ].map(item => (
-                      <div key={item.id} className="flex items-center justify-between p-4 bg-dark-800 rounded-lg">
+                      <div key={item.id} className="flex items-center justify-between p-4 bg-dark-950 border border-dark-700 rounded-sm">
                         <div>
-                          <p className="font-medium text-dark-100">{item.label}</p>
-                          <p className="text-sm text-dark-400">{item.desc}</p>
+                          <p className="font-medium text-white">{item.label}</p>
+                          <p className="font-mono text-xs text-dark-400">{item.desc}</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
                           <input type="checkbox" defaultChecked className="sr-only peer" />
-                          <div className="w-11 h-6 bg-dark-600 peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                          <div className="w-11 h-6 bg-dark-700 border border-dark-600 rounded-sm peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-sm after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-600"></div>
                         </label>
                       </div>
                     ))}
@@ -329,7 +326,6 @@ export function Profile() {
               </div>
             )}
           </div>
-        </div>
       </div>
     </div>
   )
